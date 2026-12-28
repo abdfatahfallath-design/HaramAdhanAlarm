@@ -25,8 +25,6 @@ class PrayerWidget : AppWidgetProvider() {
             val next = PrayerScheduler.scheduleNextPrayer(context)
             val views = RemoteViews(context.packageName, android.R.layout.simple_list_item_2)
 
-            views.setInt(android.R.id.text1, "setBackgroundColor", Color.parseColor("#E60F172A"))
-            views.setInt(android.R.id.text2, "setBackgroundColor", Color.parseColor("#E60F172A"))
             views.setTextColor(android.R.id.text1, Color.parseColor("#FBBF24"))
             views.setTextColor(android.R.id.text2, Color.WHITE)
 
@@ -47,7 +45,7 @@ class PrayerWidget : AppWidgetProvider() {
                     val a = o.optString("Asr").substringBefore(" ")
                     val mg = o.optString("Maghrib").substringBefore(" ")
                     val i = o.optString("Isha").substringBefore(" ")
-                    views.setTextViewText(android.R.id.text2, "الفجر $f | الظهر $d | العصر $a | المغرب $mg | العشاء $i")
+                    views.setTextViewText(android.R.id.text2, "الفجر $f  |  الظهر $d  |  العصر $a  |  المغرب $mg  |  العشاء $i")
                 } catch (_: Exception) {}
             }
 
