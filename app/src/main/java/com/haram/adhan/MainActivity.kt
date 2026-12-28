@@ -76,15 +76,32 @@ class MainActivity : AppCompatActivity() {
         sp = Spinner(this).apply { setBackgroundColor(Color.parseColor("#334155")) }
         sCard.addView(sw1); sCard.addView(sw2); sCard.addView(sp)
         stTv = TextView(this).apply { text = "جاري مزامنة التحديثات..."; textSize = 13f; setTextColor(Color.parseColor("#34D399")); gravity = Gravity.CENTER; setPadding(0, 24, 0, 20) }
+
         val b1 = Button(this).apply { text = "تجربة صوت الأذان المختار الآن"; background = bg("#10B981", 20f); setTextColor(Color.BLACK); typeface = Typeface.DEFAULT_BOLD; setOnClickListener { val i = Intent(this@MainActivity, AdhanService::class.java).apply { putExtra("PRAYER_NAME", "التجربة") }; if (Build.VERSION.SDK_INT >= 26) startForegroundService(i) else startService(i) } }
+        val bTestAlarm = Button(this).apply {
+            text = "اختبار جدولة المنبه (بعد 5 ثواني)"
+            background = bg("#3B82F6", 20f); setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 16, 0, 0) }
+            setOnClickListener {
+                PrayerScheduler.testAlarm(this@MainActivity)
+                Toast.makeText(this@MainActivity, "تم ضبط منبه تجريبي بعد 5 ثواني! اقفل الشاشة وجرب", Toast.LENGTH_LONG).show()
+            }
+        }
         val b2 = Button(this).apply { text = "إيقاف الصوت"; background = bg("#EF4444", 20f); setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD; layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, 16, 0, 0) }; setOnClickListener { startService(Intent(this@MainActivity, AdhanService::class.java).apply { action = "STOP_ADHAN" }) } }
-        root.addView(titleTv); root.addView(hijriTv); root.addView(citySp); root.addView(card); root.addView(hint); root.addView(box); root.addView(sCard); root.addView(stTv); root.addView(b1); root.addView(b2)
+
+        root.addView(titleTv); root.addView(hijriTv); root.addView(citySp); root.addView(card); root.addView(hint); root.addView(box); root.addView(sCard); root.addView(stTv); root.addView(b1); root.addView(bTestAlarm); root.addView(b2)
         scroll.addView(root); setContentView(scroll)
 
         syncRemoteConfig(); loadTimes()
         val si = Intent(this, StatusService::class.java); if (Build.VERSION.SDK_INT >= 26) startForegroundService(si) else startService(si)
         h.post(object : Runnable { override fun run() { if (nextMs > 0) { val d = nextMs - System.currentTimeMillis(); if (d > 0) cdTv.text = String.format(Locale.US, "%02d:%02d:%02d", d/3600000, (d%3600000)/60000, (d%60000)/1000) else loadTimes() }; h.postDelayed(this, 1000) } })
     }
+
+    override fun onResume() {
+        super.onResume()
+        PrayerScheduler.scheduleNextPrayer(this)
+    }
+
     private fun bg(c: String, r: Float) = GradientDrawable().apply { try { setColor(Color.parseColor(c)) } catch (_: Exception) { setColor(Color.parseColor("#1E293B")) }; cornerRadius = r }
 
     private fun syncRemoteConfig() {
@@ -94,9 +111,7 @@ class MainActivity : AppCompatActivity() {
             try { prefs.edit().putString("remote_cfg", URL(cfgUrl).readText()).apply() } catch (_: Exception) {}
             runOnUiThread { applyConfig(prefs.getString("remote_cfg", null)) }
         }
-    }
-
-    private fun applyConfig(raw: String?) {
+    }    private fun applyConfig(raw: String?) {
         val prefs = getSharedPreferences("adhan_prefs", 0)
         val namesList = mutableListOf<String>(); val urlsList = mutableListOf<String>()
         val baseAudio = listOf("ht", "tps://www.", "islam", "can.", "com/audio/adhan/").joinToString("")
@@ -192,9 +207,23 @@ object PrayerScheduler {
         return name to time
     }
 
+    fun testAlarm(ctx: Context) {
+        alarm(ctx, 205, System.currentTimeMillis() + 5000L, "التجربة المجدولة")
+    }
+
     private fun alarm(ctx: Context, code: Int, at: Long, n: String) {
         val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val pi = PendingIntent.getBroadcast(ctx, code, Intent(ctx, AdhanReceiver::class.java).apply { putExtra("PRAYER_NAME", n) }, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        try { if (Build.VERSION.SDK_INT >= 23) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi) else am.setExact(AlarmManager.RTC_WAKEUP, at, pi) } catch (_: SecurityException) {}
+        val showIntent = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        try {
+            if (Build.VERSION.SDK_INT >= 21) {
+                am.setAlarmClock(AlarmManager.AlarmClockInfo(at, showIntent), pi)
+            } else {
+                am.setExact(AlarmManager.RTC_WAKEUP, at, pi)
+            }
+        } catch (e: Exception) {
+            Toast.makeText(ctx, "فشل ضبط المنبه: تأكد من تفعيل إذن المنبهات للتطبيق", Toast.LENGTH_LONG).show()
+        }
     }
 }
+
