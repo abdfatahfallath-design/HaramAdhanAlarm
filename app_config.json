@@ -1,0 +1,15 @@
+{
+  "title": "أذان الحرم المكي",
+  "bg_color": "#0B1120",
+  "bg_image_url": "",
+  "card_color": "#CC1E293B",
+  "timer_color": "#FBBF24",
+  "accent_color": "#34D399",
+  "pre_minutes": 10,
+  "iqama_minutes": 15,
+  "muezzins": [
+    { "name": "أذان الحرم المكي (الشيخ علي ملا)", "file": "azan1.mp3" },
+    { "name": "أذان الحرم المكي (صوت 2)", "file": "azan2.mp3" },
+    { "name": "أذان الحرم المكي (صوت 3)", "file": "azan3.mp3" }
+  ]
+}
